@@ -1,0 +1,215 @@
+# UI Dashboard Agent Kubernetes Manifest
+#
+# Prerequisites:
+#   - namespace.yaml applied
+#   - Container image built and pushed
+#
+# Usage:
+#   export IMAGE_REGISTRY=ghcr.io/agntcy/apps
+#   export IMAGE_TAG=latest
+#   export NAMESPACE=lumuscar-jobs
+#   envsubst < deploy/k8s/ui-agent.yaml | kubectl apply -f -
+#
+# For SLIM transport mode:
+#   export TRANSPORT_MODE=slim
+#   export SLIM_GATEWAY_HOST=slim-slim-node
+#   export SLIM_GATEWAY_PORT=46357
+#   envsubst < deploy/k8s/ui-agent.yaml | kubectl apply -f -
+#
+# Verify:
+#   kubectl get pods -l app=ui-dashboard-agent -n ${NAMESPACE}
+#   kubectl get svc ui-dashboard-agent -n ${NAMESPACE}
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ui-dashboard-agent
+  namespace: ${NAMESPACE}
+  labels:
+    app: ui-dashboard-agent
+    app.kubernetes.io/name: ui-dashboard-agent
+    app.kubernetes.io/part-of: tourist-scheduling
+    app.kubernetes.io/component: agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ui-dashboard-agent
+  template:
+    metadata:
+      labels:
+        app: ui-dashboard-agent
+        app.kubernetes.io/name: ui-dashboard-agent
+        app.kubernetes.io/part-of: tourist-scheduling
+    spec:
+      containers:
+        - name: ui-dashboard-agent
+          image: ${IMAGE_REGISTRY}/ui-agent:${IMAGE_TAG}
+          imagePullPolicy: Always
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              python main.py \
+              --host 0.0.0.0 \
+              --port 10021 \
+              --dashboard \
+              --transport "${TRANSPORT_MODE:-http}" \
+              --slim-endpoint "http://${SLIM_GATEWAY_HOST}:${SLIM_GATEWAY_PORT}"
+          ports:
+            - containerPort: 10021
+              protocol: TCP
+              name: http
+          env:
+            - name: PORT
+              value: "10021"
+            # Azure OpenAI configuration
+            - name: AZURE_OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: azure-openai-credentials
+                  key: api-key
+                  optional: true
+            - name: AZURE_OPENAI_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: azure-openai-credentials
+                  key: endpoint
+                  optional: true
+            - name: AZURE_OPENAI_DEPLOYMENT_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: azure-openai-credentials
+                  key: deployment-name
+                  optional: true
+            - name: AZURE_OPENAI_API_VERSION
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: AZURE_OPENAI_API_VERSION
+                  optional: true
+            # Google Gemini configuration
+            - name: GOOGLE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: google-credentials
+                  key: api-key
+                  optional: true
+            - name: MODEL_PROVIDER
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: MODEL_PROVIDER
+                  optional: true
+            - name: MODEL_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: MODEL_NAME
+                  optional: true
+            # Transport configuration
+            - name: TRANSPORT_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: TRANSPORT_MODE
+                  optional: true
+            - name: SLIM_GATEWAY_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: SLIM_GATEWAY_HOST
+                  optional: true
+            - name: SLIM_GATEWAY_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: SLIM_GATEWAY_PORT
+                  optional: true
+            - name: SCHEDULER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: SCHEDULER_URL
+                  optional: true
+            # Proxy configuration
+            - name: HTTP_PROXY
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: HTTP_PROXY
+                  optional: true
+            - name: HTTPS_PROXY
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: HTTPS_PROXY
+                  optional: true
+            - name: NO_PROXY
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: NO_PROXY
+                  optional: true
+            - name: http_proxy
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: HTTP_PROXY
+                  optional: true
+            - name: https_proxy
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: HTTPS_PROXY
+                  optional: true
+            - name: no_proxy
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: NO_PROXY
+                  optional: true
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 10021
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 10021
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ui-dashboard-agent
+  namespace: ${NAMESPACE}
+  labels:
+    app: ui-dashboard-agent
+    app.kubernetes.io/name: ui-dashboard-agent
+    app.kubernetes.io/part-of: tourist-scheduling
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 10021
+      protocol: TCP
+      name: http
+  selector:
+    app: ui-dashboard-agent
+

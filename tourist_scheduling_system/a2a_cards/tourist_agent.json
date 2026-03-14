@@ -1,0 +1,30 @@
+{
+  "protocolVersion": "0.3.0",
+  "name": "Tourist Agent",
+  "description": "LLM-powered tourist agent that requests tour services. Uses RemoteA2aAgent to communicate with the scheduler. Supports configurable preferences, budgets, and availability.",
+  "url": "dynamic",
+  "preferredTransport": "JSONRPC",
+  "version": "2.0.0",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "request_tour",
+      "name": "Request Tour",
+      "description": "Submits a tour request to the scheduler with availability windows, budget constraints, and category preferences.",
+      "tags": ["tourist", "request", "booking", "preferences"],
+      "examples": [
+        "Request a culture tour for tomorrow with budget of $100/hour",
+        "Book a food and wine experience for the afternoon"
+      ],
+      "inputModes": ["text/plain"],
+      "outputModes": ["text/plain"]
+    }
+  ],
+  "supportsAuthenticatedExtendedCard": false
+}

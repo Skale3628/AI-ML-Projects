@@ -1,0 +1,109 @@
+# Copyright AGNTCY Contributors (https://github.com/agntcy)
+# SPDX-License-Identifier: Apache-2.0
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "network-of-assistants.moderator.fullname" . }}
+  labels:
+    {{- include "network-of-assistants.moderator.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "network-of-assistants.moderator.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "network-of-assistants.moderator.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "network-of-assistants.moderator.serviceAccountName" . }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ .Chart.Name }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: "{{ .Values.networkOfAssistants.moderator.image.repository }}:{{ .Values.networkOfAssistants.moderator.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.networkOfAssistants.moderator.image.pullPolicy }}
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            - name: AGENTS_DIR
+              value: "{{ .Values.networkOfAssistants.moderator.assistantDirectoryPath }}"
+            - name: SLIM_ENDPOINT
+              value: "http://{{ include "network-of-assistants.slim.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.networkOfAssistants.slim.service.dataPlane.port }}"
+            - name: WITH_OBS
+              value: "{{ .Values.observability.enabled }}"
+            - name: OTLP_HTTP_ENDPOINT
+              value: "{{ .Values.observability.opentelemetry.http.endpoint }}"
+            - name: OTLP_GRPC_ENDPOINT
+              value: "{{ .Values.observability.opentelemetry.grpc.endpoint }}"
+            - name: MODERATOR_LLM_TYPE
+              value: "{{ .Values.networkOfAssistants.moderator.llm.type }}"
+            - name: MODERATOR_LLM_MODEL
+              value: "{{ .Values.networkOfAssistants.moderator.llm.model }}"
+            {{ $llmSecretName := .Values.networkOfAssistants.moderator.llm.remoteAPISecret.existingSecret | default (include "network-of-assistants.moderator.llmRemoteAPISecretName" .) -}}
+            - name: MODERATOR_LLM_BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $llmSecretName }}
+                  key: {{ .Values.networkOfAssistants.moderator.llm.remoteAPISecret.secretKeys.address }}
+            - name: MODERATOR_LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $llmSecretName }}
+                  key: {{ .Values.networkOfAssistants.moderator.llm.remoteAPISecret.secretKeys.key }}
+            {{- if .Values.networkOfAssistants.environment }}
+            {{- range $key, $val := .Values.networkOfAssistants.environment }}
+            - name: {{ $key }}
+              value: "{{ $val }}"
+            {{- end }}
+            {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.volumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with .Values.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

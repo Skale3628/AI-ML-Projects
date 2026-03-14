@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # AI-ML-Projects
 A curated collection of AI and machine learning projects, experiments, and implementations. From foundational algorithms to cutting-edge models, this repository documents my journey through artificial intelligence.
 
@@ -214,4 +215,27 @@ End-to-end project implementations ✅
 
 
 
+=======
+# Agentic Apps Monorepo
+[![codecov](https://codecov.io/gh/agntcy/agentic-apps/branch/main/graph/badge.svg)](https://codecov.io/gh/agntcy/agentic-apps)
+
+Collection of experimental and reference agent applications built on the A2A protocol and SDK. Each subfolder is a self-contained agent system or demo (some with autonomous LLM behavior, real-time dashboards, or network orchestration).
+
+## Contents
+
+| Project | Description | Key Tech |
+|---------|-------------|----------|
+| [`tourist_scheduling_system/`](tourist_scheduling_system/README.md) | Multi-agent tourist scheduling with scheduler, UI dashboard, and autonomous guide/tourist agents | A2A SDK, Google ADK, SLIM, FastAPI, WebSockets, OpenTelemetry |
+| [`network_of_assistants/`](network_of_assistants/README.md) | Network-of-assistants stack (moderator, math, file, web, user proxy) | FastAPI, Docker, A2A SDK |
+
+See each project's README for installation, configuration, and usage instructions.
+
+## License
+
+Apache License 2.0 (see `LICENSE`).
+
+## Contributing
+
+See `CONTRIBUTING.md` for guidelines; feel free to open issues or PRs for new agent demos.
+>>>>>>> 315d9f1 (Initial Commit)
 

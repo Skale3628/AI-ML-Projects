@@ -1,0 +1,12 @@
+[project]
+name = "network-of-assistants"
+version = "0.1.0"
+description = "NoA app"
+readme = "README.md"
+requires-python = ">=3.13"
+
+[tool.uv.workspace]
+members = ["noa-file-assistant", "noa-slim", "noa-user-proxy", "noa-moderator", "noa-web-surfer", "noa-math-assistant"]
+
+[dependency-groups]
+dev = ["ruff<1.0.0,>=0.9.3"]
